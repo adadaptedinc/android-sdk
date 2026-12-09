@@ -1,6 +1,7 @@
 package com.adadapted.android.sdk.core.view
 
 import android.webkit.JavascriptInterface
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.ad.Ad
 import com.adadapted.android.sdk.core.ad.AdContent.Companion.createAddToListContent
@@ -12,9 +13,7 @@ import com.adadapted.android.sdk.core.event.EventClient
 class JavascriptBridge internal constructor(private val ad: Ad) {
     @JavascriptInterface
     fun deliverAdContent() {
-        val params = HashMap<String, String>()
-        params["ad_id"] = ad.id
-        EventClient.trackSdkEvent(EventStrings.POPUP_CONTENT_CLICKED, params)
+        EventClient.trackSdkEvent(EventStrings.POPUP_CONTENT_CLICKED, mapOf(EventParams.AD_ID to ad.id))
         val content = createAddToListContent(ad)
         AddItContentPublisher.publishAdContent(content)
     }
@@ -31,24 +30,10 @@ class JavascriptBridge internal constructor(private val ad: Ad) {
         discount: String,
         productImage: String
     ) {
-        val params = HashMap<String, String>()
-        params["tracking_id"] = trackingId
-        EventClient.trackSdkEvent(EventStrings.POPUP_ATL_CLICKED, params)
+        EventClient.trackSdkEvent(EventStrings.POPUP_ATL_CLICKED, mapOf(EventParams.TRACKING_ID to trackingId))
 
-        val items: MutableList<AddToListItem> = ArrayList()
-        items.add(
-            AddToListItem(
-                trackingId,
-                title,
-                brand,
-                category,
-                barCode,
-                retailerSku,
-                discount,
-                productImage
-            )
-        )
-        val content = createPopupContent(payloadId, items)
+        val item = AddToListItem(trackingId, title, brand, category, barCode, retailerSku, discount, productImage)
+        val content = createPopupContent(payloadId, listOf(item))
         AddItContentPublisher.publishPopupContent(content)
     }
 }

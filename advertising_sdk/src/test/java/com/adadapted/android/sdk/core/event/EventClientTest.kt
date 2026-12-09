@@ -75,6 +75,29 @@ class EventClientTest {
         assertEquals("Both mounts happened, so both belong on the wire", 2, mounts.size)
     }
 
+    @Test
+    fun aRepeatedSdkEventInTheSameSecondIsNotDroppedFromTheBatch() {
+        val params = mapOf("list_name" to "groceries", "item_name" to "milk")
+        waitForTheStartOfASecond()
+
+        EventClient.trackSdkEvent("sameSecondSdkEvent", params)
+        EventClient.trackSdkEvent("sameSecondSdkEvent", params)
+        EventClient.onPublishEvents()
+
+        assertEquals(2, TestEventAdapter.testSdkEvents.count { it.name == "sameSecondSdkEvent" })
+    }
+
+    @Test
+    fun aRepeatedSdkErrorInTheSameSecondIsNotDroppedFromTheBatch() {
+        waitForTheStartOfASecond()
+
+        EventClient.trackSdkError("sameSecondErrorCode", "same message")
+        EventClient.trackSdkError("sameSecondErrorCode", "same message")
+        EventClient.onPublishEvents()
+
+        assertEquals(2, TestEventAdapter.testSdkErrors.count { it.code == "sameSecondErrorCode" })
+    }
+
     //Events are stamped at one second granularity, so a test that needs two of them to collide has
     //to file them at the top of a second rather than trust that they land either side of a tick
     private fun waitForTheStartOfASecond() {

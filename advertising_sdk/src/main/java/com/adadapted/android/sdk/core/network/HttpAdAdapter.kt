@@ -1,30 +1,26 @@
 package com.adadapted.android.sdk.core.network
 
-import com.adadapted.android.sdk.core.interfaces.AdAdapter
-import com.adadapted.android.sdk.core.interfaces.ZoneAdListener
-import io.ktor.client.statement.HttpResponse
 import com.adadapted.android.sdk.constants.EventStrings
-import com.adadapted.android.sdk.core.ad.ZoneAdRequest
-import com.adadapted.android.sdk.core.device.DeviceInfoClient
-import com.adadapted.android.sdk.core.log.AALogger
-import com.adadapted.android.sdk.core.network.HttpConnector.API_HEADER
-import com.adadapted.android.sdk.core.session.SessionClient
+import com.adadapted.android.sdk.core.ad.AdZoneData
 import com.adadapted.android.sdk.core.ad.AdZoneResponse
+import com.adadapted.android.sdk.core.ad.ZoneAdRequest
+import com.adadapted.android.sdk.core.device.DeviceInfo
+import com.adadapted.android.sdk.core.interfaces.AdAdapter
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.expectSuccess
-import io.ktor.client.request.*
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 
-class HttpAdAdapter internal constructor(
+internal class HttpAdAdapter(
     private val zoneAdRequestUrl: String,
-    private val client: HttpClient
+    private val client: HttpClient = HttpConnector.client
 ) : AdAdapter {
-    constructor(zoneAdRequestUrl: String, httpConnector: HttpConnector) : this(zoneAdRequestUrl, httpConnector.client)
-
-    override suspend fun requestAd(zoneId: String, listener: ZoneAdListener, storeId: String, contextId: String, extra: String) {
-        val deviceInfo = DeviceInfoClient.getCachedDeviceInfo()
+    override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
+        zoneId: String,
+        storeId: String,
+        contextId: String,
+        extra: String
+    ): AdZoneData? {
         val zoneAdRequest = ZoneAdRequest(
             sdkId = deviceInfo.sdkVersion,
             bundleId = deviceInfo.bundleId,
@@ -32,29 +28,14 @@ class HttpAdAdapter internal constructor(
             zoneId = zoneId,
             storeId = storeId,
             contextId = contextId,
-            sessionId = SessionClient.getSessionId(),
+            sessionId = sessionId,
             extra = extra
         )
-        try {
-            val response: HttpResponse = client.post(zoneAdRequestUrl) {
-                //Otherwise a 5xx JSON body decodes as a no-fill
-                expectSuccess = true
-                contentType(ContentType.Application.Json)
-                setBody(zoneAdRequest)
-                header(API_HEADER, deviceInfo.appId)
-            }
-
-            val adZoneResponse = response.body<AdZoneResponse>()
-            listener.onAdLoaded(adZoneResponse.data)
-        } catch (e: Exception) {
-            e.message?.let { AALogger.logError(it) }
-            HttpErrorTracker.trackHttpError(
-                e.cause.toString(),
-                e.message.toString(),
-                EventStrings.AD_REQUEST_FAILED,
-                zoneAdRequestUrl
-            )
-            listener.onAdLoadFailed()
+        return reportingHttpFailure(EventStrings.AD_REQUEST_FAILED, zoneAdRequestUrl) {
+            //Otherwise a 5xx JSON body decodes as a no-fill
+            client.postJson(zoneAdRequestUrl, deviceInfo.appId, zoneAdRequest, requireSuccess = true)
+                .body<AdZoneResponse>()
+                .data
         }
     }
 }

@@ -15,7 +15,7 @@ object EventRequestBuilder {
         }
     }
 
-    fun buildEventRequest(sessionId: String, deviceInfo: DeviceInfo, sdkEvents: Set<SdkEvent> = setOf(), sdkErrors: Set<SdkError> = setOf()): EventRequest {
+    fun buildEventRequest(sessionId: String, deviceInfo: DeviceInfo, sdkEvents: List<SdkEvent> = emptyList(), sdkErrors: List<SdkError> = emptyList()): EventRequest {
         deviceInfo.run {
             return EventRequest(
                 sessionId,
@@ -35,8 +35,8 @@ object EventRequestBuilder {
                 density,
                 sdkVersion,
                 if (isAllowRetargetingEnabled) 1 else 0,
-                sdkEvents.toList(),
-                sdkErrors.toList()
+                sdkEvents,
+                sdkErrors
             )
         }
     }

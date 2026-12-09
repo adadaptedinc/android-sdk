@@ -17,7 +17,6 @@ import com.adadapted.android.sdk.core.keyword.InterceptClient
 import com.adadapted.android.sdk.core.keyword.KeywordInterceptMatcher
 import com.adadapted.android.sdk.core.log.AALogger
 import com.adadapted.android.sdk.core.network.HttpAdAdapter
-import com.adadapted.android.sdk.core.network.HttpConnector
 import com.adadapted.android.sdk.core.network.HttpEventAdapter
 import com.adadapted.android.sdk.core.network.HttpInterceptAdapter
 import com.adadapted.android.sdk.core.network.HttpPayloadAdapter
@@ -139,33 +138,22 @@ object AdAdapted {
 
     private fun setupDependentClients() {
         AdClient.createInstance(
-            HttpAdAdapter(
-                Config.getRetrieveAdsUrl(),
-                HttpConnector
-            ), Transporter()
+            HttpAdAdapter(Config.getRetrieveAdsUrl()),
+            Transporter()
         )
         EventClient.createInstance(
-            HttpEventAdapter(
-                Config.getAdEventsUrl(),
-                Config.getSdkEventsUrl(),
-                Config.getSdkErrorsUrl(),
-                HttpConnector
-            ), Transporter()
+            HttpEventAdapter(Config.getAdEventsUrl(), Config.getSdkEventsUrl(), Config.getSdkErrorsUrl()),
+            Transporter()
         )
         InterceptClient.createInstance(
-            HttpInterceptAdapter(
-                Config.getRetrieveInterceptsUrl(),
-                Config.getInterceptEventsUrl(),
-                HttpConnector
-            ), Transporter(),
+            HttpInterceptAdapter(Config.getRetrieveInterceptsUrl(), Config.getInterceptEventsUrl()),
+            Transporter(),
             isKeywordInterceptEnabled
         )
         PayloadClient.createInstance(
-            HttpPayloadAdapter(
-                Config.getPickupPayloadsUrl(),
-                Config.getTrackingPayloadUrl(),
-                HttpConnector
-            ), EventClient, Transporter()
+            HttpPayloadAdapter(Config.getPickupPayloadsUrl(), Config.getTrackingPayloadUrl()),
+            EventClient,
+            Transporter()
         )
 
         if (isKeywordInterceptEnabled) {

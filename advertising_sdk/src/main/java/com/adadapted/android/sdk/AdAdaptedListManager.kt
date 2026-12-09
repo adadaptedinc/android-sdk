@@ -1,14 +1,12 @@
 package com.adadapted.android.sdk
 
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.event.EventClient
 import com.adadapted.android.sdk.core.log.AALogger
 import kotlin.jvm.Synchronized
 
 object AdAdaptedListManager {
-    private const val LIST_NAME = "list_name"
-    private const val ITEM_NAME = "item_name"
-
     @Synchronized
     fun itemAddedToList(list: String = "", item: String,) {
         if (item.isEmpty()) {
@@ -36,10 +34,6 @@ object AdAdaptedListManager {
         AALogger.logInfo("$item was deleted from $list")
     }
 
-    private fun generateListParams(list: String, item: String): MutableMap<String, String> {
-        val params = HashMap<String, String>()
-        params[LIST_NAME] = list
-        params[ITEM_NAME] = item
-        return params
-    }
+    private fun generateListParams(list: String, item: String) =
+        mapOf(EventParams.LIST_NAME to list, EventParams.ITEM_NAME to item)
 }

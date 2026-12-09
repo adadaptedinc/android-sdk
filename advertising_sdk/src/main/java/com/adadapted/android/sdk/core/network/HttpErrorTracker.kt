@@ -1,13 +1,12 @@
 package com.adadapted.android.sdk.core.network
 
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.core.event.EventClient
 import com.adadapted.android.sdk.core.log.AALogger
 
 object HttpErrorTracker {
     fun trackHttpError(errorCause: String, errorMessage: String, errorEventCode: String, url: String) {
-        val params: MutableMap<String, String> = HashMap()
-        params["url"] = url
-        params["data"] = errorCause
+        val params = mapOf(EventParams.URL to url, EventParams.DATA to errorCause)
         try {
             EventClient.trackSdkError(errorEventCode, errorMessage, params)
         } catch (illegalArg: IllegalArgumentException) {

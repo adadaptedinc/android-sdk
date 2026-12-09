@@ -1,6 +1,7 @@
 package com.adadapted.android.sdk.core.ad
 
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
+import com.adadapted.android.sdk.core.device.DeviceInfo
 import com.adadapted.android.sdk.core.interfaces.AdAdapter
 import com.adadapted.android.sdk.core.interfaces.ZoneAdListener
 import com.adadapted.android.sdk.tools.TestTransporter
@@ -69,6 +70,15 @@ class AdClientTest {
     }
 
     @Test
+    fun `a listener that throws on load falls back to a failed load`() {
+        val listener = ThrowingOnLoadZoneAdListener()
+
+        AdClient.fetchNewAd("zoneThrows", listener)
+
+        assertEquals(true, listener.loadFailed)
+    }
+
+    @Test
     fun `createInstance allows swapping adapters`() {
         val newAdapter = TestAdClientAdapter()
         AdClient.createInstance(newAdapter, testTransporterScope)
@@ -87,17 +97,18 @@ private class TestAdClientAdapter : AdAdapter {
     var lastExtra: String = ""
 
     override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
         zoneId: String,
-        listener: ZoneAdListener,
         storeId: String,
         contextId: String,
         extra: String
-    ) {
+    ): AdZoneData? {
         lastRequestedZoneId = zoneId
         lastStoreId = storeId
         lastContextId = contextId
         lastExtra = extra
-        listener.onAdLoaded(AdZoneData())
+        return AdZoneData()
     }
 }
 
@@ -107,6 +118,18 @@ private class TestZoneAdListener : ZoneAdListener {
 
     override fun onAdLoaded(adZoneData: AdZoneData) {
         loadedData = adZoneData
+    }
+
+    override fun onAdLoadFailed() {
+        loadFailed = true
+    }
+}
+
+private class ThrowingOnLoadZoneAdListener : ZoneAdListener {
+    var loadFailed = false
+
+    override fun onAdLoaded(adZoneData: AdZoneData) {
+        throw IllegalStateException("handling failed")
     }
 
     override fun onAdLoadFailed() {

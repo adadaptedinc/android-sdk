@@ -1,6 +1,7 @@
 package com.adadapted.android.sdk.core.intercept
 
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
+import com.adadapted.android.sdk.core.device.DeviceInfo
 import com.adadapted.android.sdk.core.interfaces.InterceptListener
 import com.adadapted.android.sdk.core.keyword.InterceptAdapter
 import com.adadapted.android.sdk.core.keyword.InterceptClient
@@ -83,11 +84,11 @@ class InterceptClientTest {
 class TestInterceptAdapter: InterceptAdapter {
     var testEvents = mutableSetOf<InterceptEvent>()
     var testIntercept = InterceptData()
-    override suspend fun retrieve(sessionId: String, listener: InterceptAdapter.Listener) {
-        listener.onSuccess(testIntercept)
+    override suspend fun retrieve(sessionId: String, deviceInfo: DeviceInfo): InterceptData? {
+        return testIntercept
     }
 
-    override suspend fun sendEvents(sessionId: String, events: MutableSet<InterceptEvent>) {
-        testEvents = events
+    override suspend fun sendEvents(sessionId: String, deviceInfo: DeviceInfo, events: Set<InterceptEvent>) {
+        testEvents = events.toMutableSet()
     }
 }

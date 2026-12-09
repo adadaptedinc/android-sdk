@@ -28,7 +28,7 @@ object TestEventAdapter: EventAdapter {
     override suspend fun publishSdkEvents(
         sessionId: String,
         deviceInfo: DeviceInfo,
-        events: Set<SdkEvent>
+        events: List<SdkEvent>
     ) {
         testSdkEvents.addAll(events)
     }
@@ -36,7 +36,7 @@ object TestEventAdapter: EventAdapter {
     override suspend fun publishSdkErrors(
         sessionId: String,
         deviceInfo: DeviceInfo,
-        errors: Set<SdkError>
+        errors: List<SdkError>
     ) {
         testSdkErrors.addAll(errors)
     }

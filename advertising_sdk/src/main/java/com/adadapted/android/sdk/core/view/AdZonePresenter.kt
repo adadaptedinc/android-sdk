@@ -3,6 +3,7 @@ package com.adadapted.android.sdk.core.view
 import android.os.Handler
 import android.os.Looper
 import com.adadapted.android.sdk.constants.Config
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.ad.Ad
 import com.adadapted.android.sdk.core.ad.AdActionType
@@ -247,8 +248,7 @@ class AdZonePresenter(
 
     fun onAdClicked(ad: Ad) {
         val actionType = ad.actionType
-        val params: MutableMap<String, String> = HashMap()
-        params["id"] = ad.id
+        val params = mapOf(EventParams.ID to ad.id)
 
         when (actionType) {
             AdActionType.CONTENT -> {

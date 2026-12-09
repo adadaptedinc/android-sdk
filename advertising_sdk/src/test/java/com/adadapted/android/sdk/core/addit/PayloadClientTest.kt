@@ -212,8 +212,8 @@ class PayloadClientTest {
 
 class TestPayloadAdapter: PayloadAdapter {
     var publishedEvent = PayloadEvent("", "")
-    override suspend fun pickup(deviceInfo: DeviceInfo, callback: (content: List<AdditContent>) -> Unit) {
-        callback(listOf(PayloadClientTest.getTestAdditPayloadContent()))
+    override suspend fun pickup(deviceInfo: DeviceInfo): List<AdditContent>? {
+        return listOf(PayloadClientTest.getTestAdditPayloadContent())
     }
 
     override suspend fun publishEvent(deviceInfo: DeviceInfo, event: PayloadEvent) {

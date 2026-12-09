@@ -5,7 +5,6 @@ import org.jetbrains.kotlin.gradle.dsl.ExplicitApiMode
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.21"
     id("org.barfuin.gradle.jacocolog") version "3.1.0"
     id("maven-publish")
 }
@@ -55,7 +54,6 @@ android {
 
     buildFeatures {
         buildConfig = true
-        compose = true
     }
 
     publishing {
@@ -74,11 +72,7 @@ dependencies {
     implementation 'io.ktor:ktor-client-content-negotiation:3.4.3'
     implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.3.21'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2'
-    implementation 'com.google.android.material:material:1.14.0'
     implementation 'com.google.android.gms:play-services-ads-identifier:18.3.0'
-    implementation 'androidx.compose.ui:ui:1.11.4'
-    implementation 'androidx.compose.foundation:foundation:1.11.4'
-    implementation 'androidx.compose.material:material:1.11.4'
 
     testImplementation 'androidx.test:core-ktx:1.7.0'
     testImplementation 'junit:junit:4.13.2'

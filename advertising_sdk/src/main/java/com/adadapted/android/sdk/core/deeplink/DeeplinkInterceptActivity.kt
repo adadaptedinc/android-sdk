@@ -1,14 +1,14 @@
 package com.adadapted.android.sdk.core.deeplink
 
+import android.app.Activity
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.atl.AddItContentPublisher
 import com.adadapted.android.sdk.core.event.EventClient
 import com.adadapted.android.sdk.core.log.AALogger
 import com.adadapted.android.sdk.core.payload.PayloadClient
 
-class DeeplinkInterceptActivity : AppCompatActivity() {
+class DeeplinkInterceptActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AALogger.logInfo("Deeplink Intercept Activity Launched.")
@@ -21,12 +21,10 @@ class DeeplinkInterceptActivity : AppCompatActivity() {
             AddItContentPublisher.publishAddItContent(content)
         } catch (ex: Exception) {
             AALogger.logError("Problem dealing with AddIt content from DeeplinkInterceptActivity. Recovering. " + ex.message)
-            val errorParams: MutableMap<String, String> = HashMap()
-            ex.message?.let { errorParams.put(EventStrings.EXCEPTION_MESSAGE, it) }
             EventClient.trackSdkError(
                 EventStrings.ADDIT_DEEPLINK_HANDLING_ERROR,
                 "Problem handling deeplink.",
-                errorParams
+                ex.message?.let { mapOf(EventStrings.EXCEPTION_MESSAGE to it) } ?: emptyMap()
             )
 
         } finally {

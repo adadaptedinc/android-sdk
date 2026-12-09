@@ -1,11 +1,10 @@
 package com.adadapted.android.sdk.core.network
 
 import com.adadapted.android.sdk.constants.EventStrings
-import com.adadapted.android.sdk.core.ad.AdZoneData
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
+import com.adadapted.android.sdk.core.device.DeviceInfo
 import com.adadapted.android.sdk.core.device.DeviceInfoClient
 import com.adadapted.android.sdk.core.event.EventClient
-import com.adadapted.android.sdk.core.interfaces.ZoneAdListener
 import com.adadapted.android.sdk.core.session.SessionClient
 import com.adadapted.android.sdk.tools.TestDeviceInfoExtractor
 import com.adadapted.android.sdk.tools.TestEventAdapter
@@ -25,6 +24,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,30 +48,24 @@ class HttpAdAdapterTest {
 
     @Test
     fun aServerErrorWithAJsonBodyIsAFailedRequestNotANoFill() = runBlocking {
-        val listener = RecordingZoneAdListener()
-
-        adapterRespondingWith(HttpStatusCode.ServiceUnavailable, """{"error":"upstream timeout"}""")
-            .requestAd("testZoneId", listener, "", "", "")
+        val loaded = adapterRespondingWith(HttpStatusCode.ServiceUnavailable, """{"error":"upstream timeout"}""")
+            .requestAd("", DeviceInfo(), "testZoneId")
         EventClient.onPublishEvents()
 
-        assertEquals("The request should have been reported failed", 1, listener.failures)
-        assertNull("It should not have been reported as a loaded (empty) ad", listener.loaded)
-        assertTrue(
-            "The failure should be tracked as an ad request error",
-            TestEventAdapter.testSdkErrors.any { it.code == EventStrings.AD_REQUEST_FAILED }
-        )
+        assertNull("It should be a failed request, not a loaded (empty) ad", loaded)
+        val error = TestEventAdapter.testSdkErrors.firstOrNull { it.code == EventStrings.AD_REQUEST_FAILED }
+        assertNotNull("The failure should be tracked as an ad request error", error)
+        assertNotEquals("null", error?.params?.get("data"))
+        assertNotEquals("null", error?.message)
     }
 
     @Test
     fun aNoFillIsStillALoadedEmptyAd() = runBlocking {
-        val listener = RecordingZoneAdListener()
+        val loaded = adapterRespondingWith(HttpStatusCode.OK, """{"data":{"ad":{"refresh_time":300}},"success":true}""")
+            .requestAd("", DeviceInfo(), "testZoneId")
 
-        adapterRespondingWith(HttpStatusCode.OK, """{"data":{"ad":{"refresh_time":300}},"success":true}""")
-            .requestAd("testZoneId", listener, "", "", "")
-
-        assertEquals("A no-fill should not be reported as a failure", 0, listener.failures)
-        assertTrue("It should arrive as an empty Ad", listener.loaded?.ad?.isEmpty == true)
-        assertEquals(300L, listener.loaded?.ad?.refreshTime)
+        assertTrue("It should arrive as an empty Ad, not a failure", loaded?.ad?.isEmpty == true)
+        assertEquals(300L, loaded?.ad?.refreshTime)
     }
 
     private fun adapterRespondingWith(status: HttpStatusCode, body: String): HttpAdAdapter {
@@ -85,18 +80,5 @@ class HttpAdAdapterTest {
             }
         }
         return HttpAdAdapter("https://ads.test/zone", client)
-    }
-
-    private class RecordingZoneAdListener : ZoneAdListener {
-        var loaded: AdZoneData? = null
-        var failures = 0
-
-        override fun onAdLoaded(adZoneData: AdZoneData) {
-            loaded = adZoneData
-        }
-
-        override fun onAdLoadFailed() {
-            failures++
-        }
     }
 }

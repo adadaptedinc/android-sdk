@@ -2,6 +2,7 @@ package com.adadapted.android.sdk.core.deeplink
 
 import android.net.Uri
 import android.util.Base64
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.atl.AdditContent
 import com.adadapted.android.sdk.core.atl.AddItContentParser
@@ -29,9 +30,8 @@ class DeeplinkContentParser {
             val payload = Json.decodeFromString<Payload>(jsonString)
             return AddItContentParser.generateAddItContentFromDeeplink(payload)
         } catch (ex: SerializationException) {
-            val errorParams = mutableMapOf<String, String>()
-            errorParams["payload"] = "{\"raw\":\"$data\", \"parsed\":\"$jsonString\"}"
-            ex.message?.let { errorParams.put(EventStrings.EXCEPTION_MESSAGE, it) }
+            val errorParams = mutableMapOf(EventParams.PAYLOAD to "{\"raw\":\"$data\", \"parsed\":\"$jsonString\"}")
+            ex.message?.let { errorParams[EventStrings.EXCEPTION_MESSAGE] = it }
             EventClient.trackSdkError(EventStrings.ADDIT_PAYLOAD_PARSE_FAILED, "Problem parsing Deeplink JSON input", errorParams)
             throw Exception(PAYLOAD_PARSE_ERROR)
         }

@@ -1,5 +1,6 @@
 package com.adadapted.android.sdk.core.payload
 
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.atl.AdditContent
 import com.adadapted.android.sdk.core.atl.AddToListItem
@@ -13,10 +14,6 @@ object PayloadClient {
     private var adapter: PayloadAdapter? = null
     private var eventClient: EventClient? = null
     private var transporter: TransporterCoroutineScope = Transporter()
-    private const val PAYLOAD_ID = "payload_id"
-    private const val TRACKING_ID = "tracking_id"
-    private const val SOURCE = "source"
-    private const val ITEM_NAME = "item_name"
     private var deeplinkInProgress = false
 
     private fun trackPayload(content: AdditContent, result: String) {
@@ -38,9 +35,7 @@ object PayloadClient {
             eventClient?.trackSdkEvent(EventStrings.PAYLOAD_PICKUP_ATTEMPT)
             val deviceInfo = DeviceInfoClient.getCachedDeviceInfo()
             if (deviceInfo.udid.isNotEmpty()) {
-                adapter?.pickup(deviceInfo) {
-                    callback(it)
-                }
+                adapter?.pickup(deviceInfo)?.let(callback)
             }
         }
     }
@@ -57,10 +52,10 @@ object PayloadClient {
 
     fun markContentAcknowledged(content: AdditContent) {
         transporter.dispatchToThread {
-            val eventParams: MutableMap<String, String> = HashMap()
-            eventParams[PAYLOAD_ID] = content.payloadId
-            eventParams[SOURCE] = content.additSource
-            eventClient?.trackSdkEvent(EventStrings.ADDIT_ADDED_TO_LIST, eventParams)
+            eventClient?.trackSdkEvent(
+                EventStrings.ADDIT_ADDED_TO_LIST,
+                mapOf(EventParams.PAYLOAD_ID to content.payloadId, EventParams.SOURCE to content.additSource)
+            )
             if (content.isPayloadSource) {
                 trackPayload(content, "delivered")
             }
@@ -69,20 +64,24 @@ object PayloadClient {
 
     fun markContentItemAcknowledged(content: AdditContent, item: AddToListItem) {
         transporter.dispatchToThread {
-            val eventParams: MutableMap<String, String> = HashMap()
-            eventParams[PAYLOAD_ID] = content.payloadId
-            eventParams[TRACKING_ID] = item.trackingId
-            eventParams[ITEM_NAME] = item.title
-            eventParams[SOURCE] = content.additSource
-            eventClient?.trackSdkEvent(EventStrings.ADDIT_ITEM_ADDED_TO_LIST, eventParams)
+            eventClient?.trackSdkEvent(
+                EventStrings.ADDIT_ITEM_ADDED_TO_LIST,
+                mapOf(
+                    EventParams.PAYLOAD_ID to content.payloadId,
+                    EventParams.TRACKING_ID to item.trackingId,
+                    EventParams.ITEM_NAME to item.title,
+                    EventParams.SOURCE to content.additSource
+                )
+            )
         }
     }
 
     fun markContentDuplicate(content: AdditContent) {
         transporter.dispatchToThread {
-            val eventParams: MutableMap<String, String> = HashMap()
-            eventParams[PAYLOAD_ID] = content.payloadId
-            eventClient?.trackSdkEvent(EventStrings.ADDIT_DUPLICATE_PAYLOAD, eventParams)
+            eventClient?.trackSdkEvent(
+                EventStrings.ADDIT_DUPLICATE_PAYLOAD,
+                mapOf(EventParams.PAYLOAD_ID to content.payloadId)
+            )
             if (content.isPayloadSource) {
                 trackPayload(content, "duplicate")
             }
@@ -91,9 +90,11 @@ object PayloadClient {
 
     fun markContentFailed(content: AdditContent, message: String) {
         transporter.dispatchToThread {
-            val eventParams: MutableMap<String, String> = HashMap()
-            eventParams[PAYLOAD_ID] = content.payloadId
-            eventClient?.trackSdkError(EventStrings.ADDIT_CONTENT_FAILED, message, eventParams)
+            eventClient?.trackSdkError(
+                EventStrings.ADDIT_CONTENT_FAILED,
+                message,
+                mapOf(EventParams.PAYLOAD_ID to content.payloadId)
+            )
             if (content.isPayloadSource) {
                 trackPayload(content, "rejected")
             }
@@ -102,10 +103,11 @@ object PayloadClient {
 
     fun markContentItemFailed(content: AdditContent, item: AddToListItem, message: String) {
         transporter.dispatchToThread {
-            val eventParams: MutableMap<String, String> = HashMap()
-            eventParams[PAYLOAD_ID] = content.payloadId
-            eventParams[TRACKING_ID] = item.trackingId
-            eventClient?.trackSdkError(EventStrings.ADDIT_CONTENT_ITEM_FAILED, message, eventParams)
+            eventClient?.trackSdkError(
+                EventStrings.ADDIT_CONTENT_ITEM_FAILED,
+                message,
+                mapOf(EventParams.PAYLOAD_ID to content.payloadId, EventParams.TRACKING_ID to item.trackingId)
+            )
         }
     }
 

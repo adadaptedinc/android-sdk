@@ -11,6 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.RelativeLayout
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.ad.Ad
 import com.adadapted.android.sdk.core.event.EventClient
@@ -103,13 +104,10 @@ class AaWebViewPopupActivity : Activity() {
             ) {
                 super.onReceivedError(view, request, error)
                 AALogger.logError("onReceivedError: $request $error")
-                val params: MutableMap<String, String> = HashMap()
-                params["url"] = url
-                params["error"] = error.description.toString()
                 EventClient.trackSdkError(
                     EventStrings.POPUP_URL_LOAD_FAILED,
                     "Problem loading popup url",
-                    params
+                    mapOf(EventParams.URL to url, EventParams.ERROR to error.description.toString())
                 )
             }
         }
