@@ -8,6 +8,7 @@ import com.adadapted.android.sdk.core.concurrency.Transporter
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
 import com.adadapted.android.sdk.core.device.DeviceInfoClient
 import com.adadapted.android.sdk.core.event.EventClient
+import com.adadapted.android.sdk.core.log.AALogger
 import kotlin.jvm.Synchronized
 
 object PayloadClient {
@@ -35,8 +36,18 @@ object PayloadClient {
             eventClient?.trackSdkEvent(EventStrings.PAYLOAD_PICKUP_ATTEMPT)
             val deviceInfo = DeviceInfoClient.getCachedDeviceInfo()
             if (deviceInfo.udid.isNotEmpty()) {
-                adapter?.pickup(deviceInfo)?.let(callback)
+                adapter?.pickup(deviceInfo)?.let { deliverPayloads(callback, it) }
             }
+        }
+    }
+
+    private fun deliverPayloads(callback: (content: List<AdditContent>) -> Unit, content: List<AdditContent>) {
+        try {
+            callback(content)
+        } catch (e: Exception) {
+            val message = e.message ?: e.toString()
+            AALogger.logError("Payload pickup handling failed: $message")
+            eventClient?.trackSdkError(EventStrings.PAYLOAD_PICKUP_HANDLING_FAILED, message)
         }
     }
 

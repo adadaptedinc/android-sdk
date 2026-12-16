@@ -1,11 +1,14 @@
 package com.adadapted.android.sdk.core.keyword
 
 import com.adadapted.android.sdk.constants.Config
+import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.concurrency.Timer
 import com.adadapted.android.sdk.core.concurrency.Transporter
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
 import com.adadapted.android.sdk.core.device.DeviceInfoClient
+import com.adadapted.android.sdk.core.event.EventClient
 import com.adadapted.android.sdk.core.interfaces.InterceptListener
+import com.adadapted.android.sdk.core.log.AALogger
 import com.adadapted.android.sdk.core.session.SessionClient
 import kotlin.jvm.Synchronized
 
@@ -22,7 +25,17 @@ object InterceptClient {
 
         transporter.dispatchToThread {
             adapter.retrieve(SessionClient.getSessionId(), DeviceInfoClient.getCachedDeviceInfo())
-                ?.let { interceptListener.onKeywordInterceptInitialized(it) }
+                ?.let { deliverIntercept(interceptListener, it) }
+        }
+    }
+
+    private fun deliverIntercept(listener: InterceptListener, data: InterceptData) {
+        try {
+            listener.onKeywordInterceptInitialized(data)
+        } catch (e: Exception) {
+            val message = e.message ?: e.toString()
+            AALogger.logError("Keyword intercept handling failed: $message")
+            EventClient.trackSdkError(EventStrings.KI_INIT_HANDLING_FAILED, message)
         }
     }
 
