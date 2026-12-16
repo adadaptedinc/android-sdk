@@ -18,7 +18,7 @@ android {
     defaultConfig {
         minSdkVersion 23
         targetSdkVersion 37
-        versionName "6.0.1"
+        versionName "6.0.2"
         buildConfigField("String","VERSION_NAME", "\"${defaultConfig.versionName}\"")
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         consumerProguardFiles 'aasdk-proguard-rules.pro'
@@ -106,7 +106,7 @@ afterEvaluate {
                 from components.release
                 groupId = 'com.adadapted'
                 artifactId = 'android-sdk'
-                version = '6.0.1'
+                version = '6.0.2'
             }
         }
     }

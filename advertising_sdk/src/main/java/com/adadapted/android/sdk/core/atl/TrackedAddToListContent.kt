@@ -1,6 +1,6 @@
 package com.adadapted.android.sdk.core.atl
 
-abstract class TrackedAddToListContent(private val items: List<AddToListItem>) : AddToListContent {
+abstract class TrackedAddToListContent internal constructor(private val items: List<AddToListItem>) : AddToListContent {
     private var handled = false
 
     protected abstract fun onAcknowledged()

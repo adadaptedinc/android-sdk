@@ -28,7 +28,7 @@ object InterceptClient {
 
     @Synchronized
     private fun fileEvent(event: InterceptEvent) {
-        val currentEvents: Set<InterceptEvent> = HashSet(events)
+        val currentEvents: Set<InterceptEvent> = events.toSet()
         events.clear()
         val resultingEvents = consolidateEvents(event, currentEvents)
         events.addAll(resultingEvents)
