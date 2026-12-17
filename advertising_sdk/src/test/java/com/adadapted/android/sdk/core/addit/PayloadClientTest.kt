@@ -67,6 +67,16 @@ class PayloadClientTest {
     }
 
     @Test
+    fun `a callback that throws on pickup is reported`() {
+        TestEventAdapter.testSdkErrors = mutableListOf()
+
+        testPayloadClient.pickupPayloads { throw IllegalStateException("handling failed") }
+        EventClient.onPublishEvents()
+
+        assertTrue(TestEventAdapter.testSdkErrors.any { it.code == EventStrings.PAYLOAD_PICKUP_HANDLING_FAILED })
+    }
+
+    @Test
     fun deeplinkInProgressAndCompletes() {
         var testContent = listOf<AdditContent>()
 
@@ -212,8 +222,8 @@ class PayloadClientTest {
 
 class TestPayloadAdapter: PayloadAdapter {
     var publishedEvent = PayloadEvent("", "")
-    override suspend fun pickup(deviceInfo: DeviceInfo, callback: (content: List<AdditContent>) -> Unit) {
-        callback(listOf(PayloadClientTest.getTestAdditPayloadContent()))
+    override suspend fun pickup(deviceInfo: DeviceInfo): List<AdditContent>? {
+        return listOf(PayloadClientTest.getTestAdditPayloadContent())
     }
 
     override suspend fun publishEvent(deviceInfo: DeviceInfo, event: PayloadEvent) {

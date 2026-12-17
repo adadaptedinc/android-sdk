@@ -84,8 +84,9 @@ class PopupContentTest {
         TestEventAdapter.testSdkErrors = mutableListOf()
         testPopupContent.itemFailed(testAddTolistItems.first(), "popupItemFail")
         EventClient.onPublishEvents()
-        assertEquals(EventStrings.POPUP_CONTENT_ITEM_FAILED, TestEventAdapter.testSdkErrors.first().code)
-        assertEquals("popupItemFail", TestEventAdapter.testSdkErrors.first().message)
+        val itemError = TestEventAdapter.testSdkErrors.first { it.code == EventStrings.POPUP_CONTENT_ITEM_FAILED }
+        assertEquals("popupItemFail", itemError.message)
+        assertEquals(1, TestEventAdapter.testSdkErrors.count { it.code == EventStrings.POPUP_CONTENT_FAILED })
     }
 
     @Test

@@ -8,55 +8,30 @@ import com.adadapted.android.sdk.core.event.EventRequestBuilder
 import com.adadapted.android.sdk.core.event.SdkError
 import com.adadapted.android.sdk.core.event.SdkEvent
 import com.adadapted.android.sdk.core.log.AALogger
-import com.adadapted.android.sdk.core.network.HttpConnector.API_HEADER
-import io.ktor.client.request.*
-import io.ktor.http.*
+import io.ktor.client.HttpClient
 
-class HttpEventAdapter(private val adEventUrl: String, private val sdkEventUrl: String, private val errorUrl: String, private val httpConnector: HttpConnector) :
-    EventAdapter {
+internal class HttpEventAdapter(
+    private val adEventUrl: String,
+    private val sdkEventUrl: String,
+    private val errorUrl: String,
+    private val client: HttpClient = HttpConnector.client
+) : EventAdapter {
     override suspend fun publishAdEvents(sessionId: String, deviceInfo: DeviceInfo, adEvents: List<AdEvent>) {
-        try {
-            httpConnector.client.post(adEventUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(EventRequestBuilder.buildAdEventRequest(sessionId, deviceInfo, adEvents))
-                header(API_HEADER, deviceInfo.appId)
-            }
-        } catch (e: Exception) {
-            e.message?.let { AALogger.logError(it) }
-            HttpErrorTracker.trackHttpError(
-                e.cause.toString(),
-                e.message.toString(),
-                EventStrings.AD_EVENT_TRACK_REQUEST_FAILED,
-                adEventUrl
-            )
+        reportingHttpFailure(EventStrings.AD_EVENT_TRACK_REQUEST_FAILED, adEventUrl) {
+            client.postJson(adEventUrl, deviceInfo.appId, EventRequestBuilder.buildAdEventRequest(sessionId, deviceInfo, adEvents))
         }
     }
 
-    override suspend fun publishSdkEvents(sessionId: String, deviceInfo: DeviceInfo, events: Set<SdkEvent>) {
-        try {
-            httpConnector.client.post(sdkEventUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(EventRequestBuilder.buildEventRequest(sessionId, deviceInfo, sdkEvents = events))
-                header(API_HEADER, deviceInfo.appId)
-            }
-        } catch (e: Exception) {
-            e.message?.let { AALogger.logError(it) }
-            HttpErrorTracker.trackHttpError(
-                e.cause.toString(),
-                e.message.toString(),
-                EventStrings.SDK_EVENT_REQUEST_FAILED,
-                sdkEventUrl
-            )
+    override suspend fun publishSdkEvents(sessionId: String, deviceInfo: DeviceInfo, events: List<SdkEvent>) {
+        reportingHttpFailure(EventStrings.SDK_EVENT_REQUEST_FAILED, sdkEventUrl) {
+            client.postJson(sdkEventUrl, deviceInfo.appId, EventRequestBuilder.buildEventRequest(sessionId, deviceInfo, sdkEvents = events))
         }
     }
 
-    override suspend fun publishSdkErrors(sessionId: String, deviceInfo: DeviceInfo, errors: Set<SdkError>) {
+    //Only logged: reporting a failed error upload as another error would loop
+    override suspend fun publishSdkErrors(sessionId: String, deviceInfo: DeviceInfo, errors: List<SdkError>) {
         try {
-            httpConnector.client.post(errorUrl) {
-                contentType(ContentType.Application.Json)
-                setBody(EventRequestBuilder.buildEventRequest(sessionId, deviceInfo, sdkErrors = errors))
-                header(API_HEADER, deviceInfo.appId)
-            }
+            client.postJson(errorUrl, deviceInfo.appId, EventRequestBuilder.buildEventRequest(sessionId, deviceInfo, sdkErrors = errors))
         } catch (e: Exception) {
             AALogger.logError("SDK Error Request Failed -> " + e.message)
         }

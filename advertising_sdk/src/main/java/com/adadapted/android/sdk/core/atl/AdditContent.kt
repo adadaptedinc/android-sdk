@@ -14,73 +14,11 @@ data class AdditContent(
     private val items: List<AddToListItem>,
     private val payloadClient: PayloadClient = PayloadClient,
     private val eventClient: EventClient = EventClient
-) : AddToListContent {
+) : TrackedAddToListContent(items) {
 
     internal object AdditSources {
         const val DEEPLINK = "deeplink"
         const val PAYLOAD = "payload"
-    }
-
-    private var handled: Boolean
-
-    @Synchronized
-    override fun acknowledge() {
-        if (handled) {
-            return
-        }
-        handled = true
-        payloadClient.markContentAcknowledged(this)
-    }
-
-    @Synchronized
-    override fun itemAcknowledge(item: AddToListItem) {
-        if (!handled) {
-            handled = true
-            payloadClient.markContentAcknowledged(this)
-        }
-        payloadClient.markContentItemAcknowledged(this, item)
-    }
-
-    @Synchronized
-    fun duplicate() {
-        if (handled) {
-            return
-        }
-        handled = true
-        payloadClient.markContentDuplicate(this)
-    }
-
-    @Synchronized
-    override fun failed(message: String) {
-        if (handled) {
-            return
-        }
-        handled = true
-        payloadClient.markContentFailed(this, message)
-    }
-
-    @Synchronized
-    override fun itemFailed(item: AddToListItem, message: String) {
-        if (!handled) {
-            handled = true
-            payloadClient.markContentFailed(this, message)
-        }
-        payloadClient.markContentItemFailed(this, item, message)
-    }
-
-    override fun getSource(): String {
-        return source
-    }
-
-    val isPayloadSource: Boolean
-        get() = additSource == AdditSources.PAYLOAD
-
-    override fun getItems(): List<AddToListItem> {
-        return items
-    }
-
-    override fun hasNoItems(): Boolean {
-        return items.isEmpty()
     }
 
     init {
@@ -90,6 +28,24 @@ data class AdditContent(
                 "Payload $payloadId has empty payload"
             )
         }
-        handled = false
     }
+
+    val isPayloadSource: Boolean
+        get() = additSource == AdditSources.PAYLOAD
+
+    @Synchronized
+    fun duplicate() {
+        if (markHandled()) payloadClient.markContentDuplicate(this)
+    }
+
+    override fun onAcknowledged() = payloadClient.markContentAcknowledged(this)
+
+    override fun onItemAcknowledged(item: AddToListItem) = payloadClient.markContentItemAcknowledged(this, item)
+
+    override fun onFailed(message: String) = payloadClient.markContentFailed(this, message)
+
+    override fun onItemFailed(item: AddToListItem, message: String) =
+        payloadClient.markContentItemFailed(this, item, message)
+
+    override fun getSource(): String = source
 }

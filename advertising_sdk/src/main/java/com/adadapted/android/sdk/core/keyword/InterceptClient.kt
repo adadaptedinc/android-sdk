@@ -1,10 +1,14 @@
 package com.adadapted.android.sdk.core.keyword
 
 import com.adadapted.android.sdk.constants.Config
+import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.concurrency.Timer
 import com.adadapted.android.sdk.core.concurrency.Transporter
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
+import com.adadapted.android.sdk.core.device.DeviceInfoClient
+import com.adadapted.android.sdk.core.event.EventClient
 import com.adadapted.android.sdk.core.interfaces.InterceptListener
+import com.adadapted.android.sdk.core.log.AALogger
 import com.adadapted.android.sdk.core.session.SessionClient
 import kotlin.jvm.Synchronized
 
@@ -20,18 +24,24 @@ object InterceptClient {
         }
 
         transporter.dispatchToThread {
-            adapter.retrieve(SessionClient.getSessionId(), object :
-                InterceptAdapter.Listener {
-                override fun onSuccess(intercept: InterceptData) {
-                    interceptListener.onKeywordInterceptInitialized(intercept)
-                }
-            })
+            adapter.retrieve(SessionClient.getSessionId(), DeviceInfoClient.getCachedDeviceInfo())
+                ?.let { deliverIntercept(interceptListener, it) }
+        }
+    }
+
+    private fun deliverIntercept(listener: InterceptListener, data: InterceptData) {
+        try {
+            listener.onKeywordInterceptInitialized(data)
+        } catch (e: Exception) {
+            val message = e.message ?: e.toString()
+            AALogger.logError("Keyword intercept handling failed: $message")
+            EventClient.trackSdkError(EventStrings.KI_INIT_HANDLING_FAILED, message)
         }
     }
 
     @Synchronized
     private fun fileEvent(event: InterceptEvent) {
-        val currentEvents: Set<InterceptEvent> = HashSet(events)
+        val currentEvents: Set<InterceptEvent> = events.toSet()
         events.clear()
         val resultingEvents = consolidateEvents(event, currentEvents)
         events.addAll(resultingEvents)
@@ -79,10 +89,10 @@ object InterceptClient {
         if (events.isEmpty() || !::adapter.isInitialized) {
             return
         }
-        val currentEvents: MutableSet<InterceptEvent> = HashSet(events)
+        val currentEvents: Set<InterceptEvent> = events.toSet()
         events.clear()
         transporter.dispatchToThread {
-            adapter.sendEvents(SessionClient.getSessionId(), currentEvents)
+            adapter.sendEvents(SessionClient.getSessionId(), DeviceInfoClient.getCachedDeviceInfo(), currentEvents)
         }
     }
 

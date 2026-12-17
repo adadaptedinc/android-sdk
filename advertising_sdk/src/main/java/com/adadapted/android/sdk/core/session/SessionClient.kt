@@ -3,6 +3,7 @@ package com.adadapted.android.sdk.core.session
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.adadapted.android.sdk.constants.EventParams
 import com.adadapted.android.sdk.constants.EventStrings
 import com.adadapted.android.sdk.core.concurrency.nowInSeconds
 import com.adadapted.android.sdk.core.event.EventClient
@@ -62,7 +63,7 @@ object SessionClient {
     }
 
     private fun trackEvent(event: String) {
-        EventClient.trackSdkEvent(event, mapOf("sessionId" to sessionId))
+        EventClient.trackSdkEvent(event, mapOf(EventParams.SESSION_ID to sessionId))
     }
 
     private fun generateId(): String = PREFIX + List(32) { ID_CHARACTERS.random() }.joinToString("")

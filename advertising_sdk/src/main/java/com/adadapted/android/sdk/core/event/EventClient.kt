@@ -19,8 +19,8 @@ object EventClient {
     private var transporter: TransporterCoroutineScope = Transporter()
     private val listeners: MutableSet<EventClientListener> = HashSet()
     private val adEvents: MutableList<AdEvent> = mutableListOf()
-    private val sdkEvents: MutableSet<SdkEvent> = HashSet()
-    private val sdkErrors: MutableSet<SdkError> = HashSet()
+    private val sdkEvents: MutableList<SdkEvent> = mutableListOf()
+    private val sdkErrors: MutableList<SdkError> = mutableListOf()
     private var eventTimerRunning: Boolean = false
 
     @Synchronized
@@ -39,7 +39,7 @@ object EventClient {
         if (sdkErrors.isEmpty() || (!::eventAdapter.isInitialized)) {
             return
         }
-        val currentSdkErrors: Set<SdkError> = sdkErrors.map { it.copy() }.toSet()
+        val currentSdkErrors: List<SdkError> = sdkErrors.toList()
         sdkErrors.clear()
         transporter.dispatchToThread {
             DeviceInfoClient.getCachedDeviceInfo().let { eventAdapter.publishSdkErrors(SessionClient.getSessionId(), it, currentSdkErrors) }
@@ -51,7 +51,7 @@ object EventClient {
         if (sdkEvents.isEmpty() || (!::eventAdapter.isInitialized)) {
             return
         }
-        val currentSdkEvents: Set<SdkEvent> = sdkEvents.map { it.copy() }.toSet()
+        val currentSdkEvents: List<SdkEvent> = sdkEvents.toList()
         sdkEvents.clear()
         transporter.dispatchToThread {
             DeviceInfoClient.getCachedDeviceInfo().let { eventAdapter.publishSdkEvents(SessionClient.getSessionId(), it, currentSdkEvents) }
@@ -118,13 +118,13 @@ object EventClient {
         }
     }
 
-    fun trackSdkEvent(name: String, params: Map<String, String> = HashMap()) {
+    fun trackSdkEvent(name: String, params: Map<String, String> = emptyMap()) {
         transporter.dispatchToThread {
             performTrackSdkEvent(name, params)
         }
     }
 
-    fun trackSdkError(code: String, message: String, params: Map<String, String> = HashMap()) {
+    fun trackSdkError(code: String, message: String, params: Map<String, String> = emptyMap()) {
         transporter.dispatchToThread {
             performTrackSdkError(code, message, params)
         }
@@ -177,10 +177,10 @@ object EventClient {
     }
 
     fun trackRecipeContextEvent(contextId: String, zoneId: String) {
-        val eventParams: MutableMap<String, String> = mutableMapOf()
-        eventParams[RecipeSources.CONTEXT_ID] = contextId
-        eventParams[RecipeSources.ZONE_ID] = zoneId
-        trackSdkEvent(EventStrings.RECIPE_CONTEXT, eventParams)
+        trackSdkEvent(
+            EventStrings.RECIPE_CONTEXT,
+            mapOf(RecipeSources.CONTEXT_ID to contextId, RecipeSources.ZONE_ID to zoneId)
+        )
     }
 
     fun createInstance(eventAdapter: EventAdapter, transporter: TransporterCoroutineScope) {

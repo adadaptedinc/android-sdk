@@ -1,10 +1,8 @@
 package com.adadapted.android.sdk.core.keyword
 
-interface InterceptAdapter {
-    interface Listener {
-        fun onSuccess(intercept: InterceptData)
-    }
+import com.adadapted.android.sdk.core.device.DeviceInfo
 
-    suspend fun retrieve(sessionId: String, listener: Listener)
-    suspend fun sendEvents(sessionId: String, events: MutableSet<InterceptEvent>)
+interface InterceptAdapter {
+    suspend fun retrieve(sessionId: String, deviceInfo: DeviceInfo): InterceptData?
+    suspend fun sendEvents(sessionId: String, deviceInfo: DeviceInfo, events: Set<InterceptEvent>)
 }

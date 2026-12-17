@@ -12,6 +12,7 @@ import com.adadapted.android.sdk.core.ad.AdClient
 import com.adadapted.android.sdk.core.ad.AdZoneData
 import com.adadapted.android.sdk.core.atl.AddToListItem
 import com.adadapted.android.sdk.core.concurrency.TransporterCoroutineScope
+import com.adadapted.android.sdk.core.device.DeviceInfo
 import com.adadapted.android.sdk.core.device.DeviceInfoClient
 import com.adadapted.android.sdk.core.event.AdEvent
 import com.adadapted.android.sdk.core.event.AdEventTypes
@@ -19,7 +20,6 @@ import com.adadapted.android.sdk.core.event.EventClient
 import com.adadapted.android.sdk.core.event.ZoneUnfilledReasons
 import com.adadapted.android.sdk.core.interfaces.AdAdapter
 import com.adadapted.android.sdk.core.interfaces.EventClientListener
-import com.adadapted.android.sdk.core.interfaces.ZoneAdListener
 import com.adadapted.android.sdk.core.payload.Payload
 import com.adadapted.android.sdk.core.session.SessionClient
 import com.adadapted.android.sdk.core.view.AaWebViewPopupActivity
@@ -32,6 +32,7 @@ import com.adadapted.android.sdk.tools.TestEventAdapter
 import com.adadapted.android.sdk.tools.TestTransporter
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -1161,14 +1162,15 @@ class TestAdAdapter: AdAdapter {
     }
 
     override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
         zoneId: String,
-        listener: ZoneAdListener,
         storeId: String,
         contextId: String,
         extra: String
-    ) {
+    ): AdZoneData? {
         requestCount++
-        listener.onAdLoaded(adZoneData)
+        return adZoneData
     }
 }
 
@@ -1178,18 +1180,15 @@ class FailAfterFirstAdAdapter(private val ad: Ad): AdAdapter {
     var requestCount = 0
 
     override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
         zoneId: String,
-        listener: ZoneAdListener,
         storeId: String,
         contextId: String,
         extra: String
-    ) {
+    ): AdZoneData? {
         requestCount++
-        if (requestCount == 1) {
-            listener.onAdLoaded(AdZoneData(ad))
-        } else {
-            listener.onAdLoadFailed()
-        }
+        return if (requestCount == 1) AdZoneData(ad) else null
     }
 }
 
@@ -1198,48 +1197,51 @@ class NoFillAfterFirstAdAdapter(private val ad: Ad, private val noFill: Ad): AdA
     var requestCount = 0
 
     override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
         zoneId: String,
-        listener: ZoneAdListener,
         storeId: String,
         contextId: String,
         extra: String
-    ) {
+    ): AdZoneData? {
         requestCount++
-        listener.onAdLoaded(AdZoneData(if (requestCount == 1) ad else noFill))
+        return AdZoneData(if (requestCount == 1) ad else noFill)
     }
 }
 
 //Fails every fetch, the shape of a zone that cannot reach the server at all
 class AlwaysFailingAdAdapter: AdAdapter {
     override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
         zoneId: String,
-        listener: ZoneAdListener,
         storeId: String,
         contextId: String,
         extra: String
-    ) {
-        listener.onAdLoadFailed()
+    ): AdZoneData? {
+        return null
     }
 }
 
 //Dispatches nothing back, so the presenter stays unloaded until a response is delivered by hand
 class SilentAdAdapter: AdAdapter {
     var requestCount = 0
-    private var pending: ZoneAdListener? = null
+    private var pending: CompletableDeferred<AdZoneData?>? = null
 
     fun deliver(ad: Ad) {
-        pending?.also { pending = null }?.onAdLoaded(AdZoneData(ad))
+        pending?.also { pending = null }?.complete(AdZoneData(ad))
     }
 
     override suspend fun requestAd(
+        sessionId: String,
+        deviceInfo: DeviceInfo,
         zoneId: String,
-        listener: ZoneAdListener,
         storeId: String,
         contextId: String,
         extra: String
-    ) {
+    ): AdZoneData? {
         requestCount++
-        pending = listener
+        return CompletableDeferred<AdZoneData?>().also { pending = it }.await()
     }
 }
 
